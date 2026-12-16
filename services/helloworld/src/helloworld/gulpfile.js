@@ -1,13 +1,13 @@
 ﻿/// <binding Clean='clean' />
 "use strict";
 
-var gulp = require("gulp"),
-    rimraf = require("rimraf"),
-    concat = require("gulp-concat"),
-    cssmin = require("gulp-cssmin"),
-    uglify = require("gulp-uglify");
+const { src, dest, series, parallel } = require("gulp");
+const { rm } = require("node:fs/promises");
+const concat = require("gulp-concat");
+const cleanCss = require("gulp-clean-css");
+const uglify = require("gulp-uglify");
 
-var paths = {
+const paths = {
     webroot: "./wwwroot/"
 };
 
@@ -18,28 +18,31 @@ paths.minCss = paths.webroot + "css/**/*.min.css";
 paths.concatJsDest = paths.webroot + "js/site.min.js";
 paths.concatCssDest = paths.webroot + "css/site.min.css";
 
-gulp.task("clean:js", function (cb) {
-    rimraf(paths.concatJsDest, cb);
-});
+function cleanJs() {
+    return rm(paths.concatJsDest, { force: true });
+}
 
-gulp.task("clean:css", function (cb) {
-    rimraf(paths.concatCssDest, cb);
-});
+function cleanCssFile() {
+    return rm(paths.concatCssDest, { force: true });
+}
 
-gulp.task("clean", ["clean:js", "clean:css"]);
-
-gulp.task("min:js", function () {
-    return gulp.src([paths.js, "!" + paths.minJs], { base: "." })
+function minJs() {
+    return src([paths.js, "!" + paths.minJs], { base: "." })
         .pipe(concat(paths.concatJsDest))
         .pipe(uglify())
-        .pipe(gulp.dest("."));
-});
+        .pipe(dest("."));
+}
 
-gulp.task("min:css", function () {
-    return gulp.src([paths.css, "!" + paths.minCss])
-        .pipe(concat(paths.concatCssDest))
-        .pipe(cssmin())
-        .pipe(gulp.dest("."));
-});
+function minCss() {
+    return src([paths.css, "!" + paths.minCss])
+        .pipe(concat("site.min.css"))
+        .pipe(cleanCss())
+        .pipe(dest(paths.webroot + "css"));
+}
 
-gulp.task("min", ["min:js", "min:css"]);
+exports["clean:js"] = cleanJs;
+exports["clean:css"] = cleanCssFile;
+exports["clean"] = parallel(cleanJs, cleanCssFile);
+exports["min:js"] = minJs;
+exports["min:css"] = minCss;
+exports["min"] = parallel(minJs, minCss);
